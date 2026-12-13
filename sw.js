@@ -1,4 +1,4 @@
-const CACHE = 'cerca-docente-v1';
+const CACHE = 'cerca-docente-v2.1';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
