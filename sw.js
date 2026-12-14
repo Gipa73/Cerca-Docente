@@ -1,4 +1,4 @@
-const CACHE = 'cerca-docente-v2.2';
+const CACHE = 'cerca-docente-v2.3';
 const CORE = [
   './',
   './index.html',
