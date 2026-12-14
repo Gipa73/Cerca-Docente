@@ -22,5 +22,8 @@ IMPORTANTE
 - Deve essere servita via HTTPS (sito reale). Il service worker NON funziona
   aprendo il file direttamente dal telefono (file://).
 - Hosting gratuiti adatti: Netlify Drop, GitHub Pages.
-- Se aggiorni l'app, cambia la riga  const CACHE = 'cerca-docente-v1';
-  in sw.js (es. v2) cosi' i dispositivi scaricano la nuova versione.
+- AGGIORNAMENTI: la pagina viene sempre scaricata prima dalla rete, quindi
+  le modifiche a index.html arrivano da sole all'apertura dell'app (online).
+  Se cambi anche icone o altri file, cambia la riga
+  const CACHE = 'cerca-docente-v2.2';  in sw.js (es. v2.3): l'app installata
+  si aggiorna e si ricarica automaticamente.
