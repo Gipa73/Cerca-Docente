@@ -1,8 +1,17 @@
-const CACHE = 'cerca-docente-v2.3';
+const CACHE = 'cerca-docente-v2.4';
 const CORE = [
   './',
   './index.html',
   './manifest.json',
+  './tailwind.css',
+  './fonts/inter.css',
+  './fonts/inter-latin-300-normal.woff2',
+  './fonts/inter-latin-400-normal.woff2',
+  './fonts/inter-latin-500-normal.woff2',
+  './fonts/inter-latin-600-normal.woff2',
+  './fonts/inter-latin-700-normal.woff2',
+  './fonts/inter-latin-800-normal.woff2',
+  './fonts/inter-latin-900-normal.woff2',
   './lib/pdf.min.js',
   './lib/pdf.worker.min.js',
   './icon-192.png',

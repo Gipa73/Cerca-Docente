@@ -9,6 +9,8 @@ FILE INCLUSI
 - index.html ............. l'app (codice sorgente protetto/offuscato)
 - manifest.json .......... nome, icona e impostazioni dell'app
 - sw.js .................. service worker (funzionamento offline)
+- tailwind.css ........... la grafica dell'app (salvata in locale: niente servizi esterni)
+- fonts/ ................. il carattere Inter, per avere lo stesso aspetto anche offline
 - icon-192.png / icon-512.png / icon-maskable-512.png / apple-touch-icon.png
 
 COME PUBBLICARLA
