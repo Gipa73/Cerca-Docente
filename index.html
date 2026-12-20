@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cerca Docente - Orario Scolastico PDF</title>
+    <meta name="theme-color" content="#312e81">
+    <link rel="manifest" href="manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Cerca Docente">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="stylesheet" href="fonts/inter.css">
+    <script>window.pdfjsReady=import('./lib/pdf-6.5.438.min.js').then(function(m){m.GlobalWorkerOptions.workerSrc='lib/pdf-6.5.438.worker.min.js';window.pdfjsLib=m;return m});window.pdfjsReady.catch(function(){});</script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .highlight-pulse {
+            animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.35); }
+            50% { box-shadow: 0 0 0 6px rgba(79, 70, 229, 0); }
+        }
+    </style>
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <header class="bg-gradient-to-r from-slate-900 via-brand-900 to-slate-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="bg-brand-500/20 border border-brand-400/30 p-2.5 rounded-xl backdrop-blur-sm">
+                    <svg class="w-7 h-7 text-brand-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
+                        Trova Docente
+                        <span class="text-xs font-medium bg-brand-500/30 text-brand-200 px-2.5 py-0.5 rounded-full border border-brand-400/30">Orario PDF</span>
+                    </h1>
+                    <p id="header-subtitle" class="text-xs text-slate-300">Carica il tabellone orario PDF per iniziare la ricerca</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="btn-change-pdf" class="hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium transition border border-white/15 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                    </svg>
+                    <span>Cambia PDF</span>
+                </button>
+                <button id="btn-hours" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium transition border border-white/15 cursor-pointer" title="Imposta gli orari delle lezioni">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span>Orari</span>
+                </button>
+                <button id="btn-toggle-debug" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-xs font-medium transition border border-slate-700 cursor-pointer" title="Modifica o ispeziona dati estratti">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Correggi Dati</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <section id="upload-section" class="max-w-2xl mx-auto my-4 sm:my-10">
+            <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-200/80 p-6 sm:p-10 text-center transition-all">
+                <div id="drop-zone" class="border-2 border-dashed border-brand-300 hover:border-brand-500 bg-brand-50/40 hover:bg-brand-50/80 rounded-2xl p-8 sm:p-12 transition-all cursor-pointer group">
+                    <input type="file" id="pdf-input" accept="application/pdf" class="hidden" />
+                    
+                    <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center group-hover:scale-110 transition-transform shadow-sm">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-800 mb-2">
+                        Trascina qui il PDF dell'orario scolastico
+                    </h2>
+                    <p class="text-sm text-slate-500 mb-6 max-w-md mx-auto">
+                        Supporta tabelloni settimanali (Lunedì – Venerdì, ore 1 – 10) su una o più pagine (es. <span class="font-medium text-slate-700">ORARIO_14_DIC-18_DIC.pdf</span>).
+                    </p>
+
+                    <button type="button" id="btn-select-file" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md shadow-brand-600/25 transition transform active:scale-95 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                        </svg>
+                        <span>Seleziona file PDF dal dispositivo</span>
+                    </button>
+                </div>
+
+                <div id="resume-box" class="hidden mt-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-left">
+                    <div class="text-sm text-emerald-900">
+                        <strong class="block">Orario già caricato in precedenza</strong>
+                        <span id="resume-info" class="text-xs text-emerald-800"></span>
+                    </div>
+                    <div class="flex gap-2 shrink-0">
+                        <button type="button" id="btn-resume" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition cursor-pointer">Riprendi</button>
+                        <button type="button" id="btn-forget" class="px-3 py-2.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-sm font-medium transition cursor-pointer">Dimentica</button>
+                    </div>
+                </div>
+
+                <div id="loading-indicator" class="hidden mt-8">
+                    <div class="flex items-center justify-center gap-3 text-brand-700 font-semibold">
+                        <svg class="animate-spin h-6 w-6 text-brand-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span id="loading-text">Lettura in corso...</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden max-w-md mx-auto">
+                        <div id="loading-bar" class="bg-brand-600 h-2 rounded-full transition-all duration-300" style="width: 15%"></div>
+                    </div>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-4 text-left text-xs text-slate-500">
+                    <div class="flex items-start gap-2.5">
+                        <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </span>
+                        <span><strong class="text-slate-700 block">Nessun invio di dati</strong>Il PDF viene elaborato solo nel tuo browser senza inviare dati online.</span>
+                    </div>
+                    <div class="flex items-start gap-2.5">
+                        <span class="p-1.5 rounded-lg bg-brand-50 text-brand-600 shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"></path></svg>
+                        </span>
+                        <span><strong class="text-slate-700 block">Riconoscimento automatico</strong>Riconosce automaticamente colonne, giorni, ore e docenti su tutte le pagine.</span>
+                    </div>
+                    <div class="flex items-start gap-2.5">
+                        <span class="p-1.5 rounded-lg bg-amber-50 text-amber-600 shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        </span>
+                        <span><strong class="text-slate-700 block">Ricerca per docente o classe</strong>Trova dove si trova un docente o chi è in aula in una certa classe.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="app-dashboard" class="hidden space-y-6">
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        PDF Elaborato
+                    </span>
+                    <div class="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span>File: <strong id="stat-filename" class="text-slate-800">-</strong></span>
+                        <span>Docenti: <strong id="stat-teachers" class="text-brand-600">0</strong></span>
+                        <span>Pagine: <strong id="stat-pages" class="text-slate-800">0</strong></span>
+                        <span>Classi rilevate: <strong id="stat-classes" class="text-slate-800">0</strong></span>
+                    </div>
+                </div>
+
+                <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200 self-start sm:self-auto">
+                    <button id="tab-search-teacher" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-brand-700 shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                        <span>Cerca Docente</span>
+                    </button>
+                    <button id="tab-search-class" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                        <span>Chi c'è in Classe?</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="view-teacher-search" class="space-y-6">
+                <div class="bg-white rounded-3xl shadow-md shadow-slate-200/50 border border-slate-200/80 p-5 sm:p-7">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+                        
+                        <div class="md:col-span-5 relative">
+                            <label for="teacher-search-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                1. Docente (Cognome e Nome)
+                            </label>
+                            <div class="relative">
+                                <input type="text" id="teacher-search-input" autocomplete="off" placeholder="Digita il cognome del docente..." class="w-full pl-10 pr-20 py-3 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 text-sm sm:text-base font-medium text-slate-800 transition bg-slate-50 focus:bg-white" />
+                                <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                </svg>
+                                <div class="absolute right-2 top-2 flex items-center gap-1">
+                                    <button type="button" id="btn-clear-teacher" class="hidden p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200/60 transition cursor-pointer" title="Cancella testo">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                    </button>
+                                    <button type="button" id="btn-dropdown-teacher" class="p-1.5 text-slate-500 hover:text-brand-600 rounded-lg hover:bg-slate-200/60 transition cursor-pointer" title="Mostra elenco completo">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="teacher-dropdown" class="hidden absolute z-40 mt-1.5 w-full bg-white rounded-2xl shadow-xl border border-slate-200 max-h-64 overflow-y-auto divide-y divide-slate-100">
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-4">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                2. Giorno della settimana
+                            </label>
+                            <div id="day-selector" class="grid grid-cols-5 gap-1.5">
+                                <button type="button" data-day="LUN" class="day-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">Lun</button>
+                                <button type="button" data-day="MAR" class="day-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">Mar</button>
+                                <button type="button" data-day="MER" class="day-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">Mer</button>
+                                <button type="button" data-day="GIO" class="day-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">Gio</button>
+                                <button type="button" data-day="VEN" class="day-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">Ven</button>
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-3">
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="hour-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    3. Ora scolastica
+                                </label>
+                                <button type="button" id="btn-now-teacher" class="text-xs font-bold text-brand-600 hover:text-brand-800 px-2 py-1 rounded-lg hover:bg-brand-50 transition cursor-pointer" title="Imposta giorno e ora attuali">Adesso</button>
+                            </div>
+                            <select id="hour-select" class="w-full py-3 px-3.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 text-sm sm:text-base font-medium text-slate-800 bg-slate-50 focus:bg-white transition cursor-pointer">
+                                <option value="ALL">Tutto il giorno</option>
+                            </select>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div id="result-card" class="bg-white rounded-3xl shadow-lg shadow-slate-200/60 border border-slate-200 overflow-hidden transition-all">
+                    <div id="result-empty-state" class="p-8 sm:p-12 text-center">
+                        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16l2.879-2.879m0 0a3 3 0 104.243-4.242 3 3 0 00-4.243 4.242zM21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-700">Seleziona un docente per visualizzare la classe</h3>
+                        <p class="text-sm text-slate-500 mt-1">Digita il cognome nel campo di ricerca qui sopra oppure apri l'elenco a tendina.</p>
+                    </div>
+
+                    <div id="result-single-hour" class="hidden">
+                        <div id="result-banner" class="bg-gradient-to-r from-brand-600 to-indigo-700 p-6 sm:p-8 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                            <div class="space-y-1.5">
+                                <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-brand-100">
+                                    <span id="res-day-label" class="bg-white/15 px-3 py-1 rounded-full backdrop-blur-sm">Lunedì</span>
+                                    <span>•</span>
+                                    <span id="res-hour-label" class="bg-white/15 px-3 py-1 rounded-full backdrop-blur-sm">1ª Ora</span>
+                                </div>
+                                <h2 id="res-teacher-name" class="text-2xl sm:text-3xl font-extrabold tracking-tight pt-1">
+                                    COGNOME NOME
+                                </h2>
+                                <p id="res-status-description" class="text-sm text-brand-100 max-w-xl">
+                                    In servizio nella classe indicata a fianco.
+                                </p>
+                            </div>
+
+                            <div id="res-class-box" class="w-full md:w-auto min-w-[200px] bg-white text-slate-900 rounded-2xl p-5 sm:p-6 shadow-xl text-center border-2 border-white/50">
+                                <span class="block text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-1">Classe / Aula</span>
+                                <div id="res-class-value" class="text-4xl sm:text-5xl font-black tracking-tight text-brand-700">
+                                    3BIN
+                                </div>
+                                <span id="res-class-badge" class="inline-block mt-2 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700">
+                                    Lezione regolare
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 px-6 py-4 border-t border-slate-200/80">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Scansione rapida della giornata (<span id="quick-day-name">Lunedì</span>)</span>
+                                <span class="text-xs text-slate-400">Clicca su un'ora per selezionarla</span>
+                            </div>
+                            <div id="quick-day-slots" class="grid grid-cols-5 sm:grid-cols-10 gap-2">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="result-full-day" class="hidden">
+                        <div class="bg-gradient-to-r from-slate-800 to-brand-900 p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <span id="res-fullday-badge" class="inline-block text-xs font-semibold uppercase tracking-wider bg-brand-500/30 border border-brand-400/30 text-brand-200 px-3 py-1 rounded-full mb-2">
+                                    Programma Giornaliero
+                                </span>
+                                <h2 id="res-fullday-teacher" class="text-2xl sm:text-3xl font-extrabold">COGNOME NOME</h2>
+                            </div>
+                            <div class="text-left sm:text-right">
+                                <div id="res-fullday-day" class="text-xl font-bold text-brand-200">Lunedì</div>
+                                <div id="res-fullday-summary" class="text-xs text-slate-300 mt-0.5">0 ore di lezione</div>
+                            </div>
+                        </div>
+                        <div id="res-fullday-grid" class="p-6 grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50/50">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="weekly-schedule-card" class="hidden bg-white rounded-3xl shadow-md shadow-slate-200/50 border border-slate-200/80 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+                        <div class="flex items-center gap-2.5">
+                            <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            <h3 class="font-bold text-slate-800 text-base">Quadro Settimanale Completo</h3>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="btn-edit-teacher" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-brand-300 hover:bg-brand-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                Modifica nome
+                            </button>
+                            <button type="button" id="btn-delete-teacher" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-rose-300 hover:bg-rose-50 text-rose-600 text-xs font-semibold transition cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                Elimina
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left border-collapse min-w-[680px]">
+                            <thead>
+                                <tr class="bg-slate-100/80 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4 font-bold w-24">Ora</th>
+                                    <th class="py-3 px-3 font-bold text-center">Lunedì</th>
+                                    <th class="py-3 px-3 font-bold text-center">Martedì</th>
+                                    <th class="py-3 px-3 font-bold text-center">Mercoledì</th>
+                                    <th class="py-3 px-3 font-bold text-center">Giovedì</th>
+                                    <th class="py-3 px-3 font-bold text-center">Venerdì</th>
+                                </tr>
+                            </thead>
+                            <tbody id="weekly-table-body" class="divide-y divide-slate-100">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-class-search" class="hidden space-y-6">
+                <div class="bg-white rounded-3xl shadow-md shadow-slate-200/50 border border-slate-200/80 p-5 sm:p-7">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+                        <div class="md:col-span-4">
+                            <label for="class-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                1. Seleziona Classe
+                            </label>
+                            <select id="class-select" class="w-full py-3 px-3.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 text-sm sm:text-base font-bold text-slate-800 bg-slate-50 focus:bg-white transition cursor-pointer">
+                                <option value="">-- Scegli una classe --</option>
+                            </select>
+                        </div>
+
+                        <div class="md:col-span-4">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                2. Giorno della settimana
+                            </label>
+                            <div id="class-day-selector" class="grid grid-cols-5 gap-1.5">
+                                <button type="button" data-day="LUN" class="class-day-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">Lun</button>
+                                <button type="button" data-day="MAR" class="class-day-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">Mar</button>
+                                <button type="button" data-day="MER" class="class-day-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">Mer</button>
+                                <button type="button" data-day="GIO" class="class-day-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">Gio</button>
+                                <button type="button" data-day="VEN" class="class-day-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">Ven</button>
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="class-hour-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    3. Ora scolastica
+                                </label>
+                                <button type="button" id="btn-now-class" class="text-xs font-bold text-brand-600 hover:text-brand-800 px-2 py-1 rounded-lg hover:bg-brand-50 transition cursor-pointer" title="Imposta giorno e ora attuali">Adesso</button>
+                            </div>
+                            <select id="class-hour-select" class="w-full py-3 px-3.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 text-sm sm:text-base font-medium text-slate-800 bg-slate-50 focus:bg-white transition cursor-pointer">
+                                <option value="ALL">Tutto il giorno</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="class-results-container" class="bg-white rounded-3xl shadow-lg shadow-slate-200/50 border border-slate-200 p-6 sm:p-8">
+                    <div class="text-center py-8 text-slate-500">
+                        Seleziona una classe dal menu a tendina per vedere i docenti assegnati (inclusi docenti di sostegno o compresenze).
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Legenda Codici e Sigle Orario
+                </h4>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+                    <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200/70">
+                        <span class="font-bold text-amber-800 block">G / G1/2</span>
+                        <span class="text-amber-700">Giorno libero / Riposo</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200/70">
+                        <span class="font-bold text-sky-800 block">DL / D_L</span>
+                        <span class="text-sky-700">Disposizione / Lab.</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-cyan-50 border border-cyan-200/70">
+                        <span class="font-bold text-cyan-800 block">DIT / D_IT</span>
+                        <span class="text-cyan-700">Disposizione / ITP</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200/70">
+                        <span class="font-bold text-purple-800 block">R</span>
+                        <span class="text-purple-700">Ricevimento / Recupero</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200/70">
+                        <span class="font-bold text-rose-800 block">Staff / UT</span>
+                        <span class="text-rose-700">Staff Dirigenza / Uff. Tecnico</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-200">
+                        <span class="font-bold text-slate-700 block">— (Vuoto)</span>
+                        <span class="text-slate-500">Ora buca / Non in classe</span>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <div id="teacher-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+                <form id="teacher-form" class="p-6 space-y-4">
+                    <div>
+                        <h3 id="teacher-modal-title" class="font-bold text-slate-800 text-lg">Modifica nome docente</h3>
+                        <p id="teacher-modal-text" class="text-sm text-slate-500 mt-1"></p>
+                    </div>
+                    <div id="teacher-name-field">
+                        <label for="teacher-new-name" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Nuovo nome</label>
+                        <input type="text" id="teacher-new-name" autocomplete="off" class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 text-base font-semibold uppercase">
+                        <p class="text-xs text-slate-400 mt-1.5">Se il nome esiste già, gli orari dei due docenti vengono uniti.</p>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" id="btn-teacher-cancel" class="px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-medium transition cursor-pointer">Annulla</button>
+                        <button type="submit" id="btn-teacher-confirm" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition cursor-pointer">Salva</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="hours-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+                <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">Orari delle lezioni</h3>
+                        <p class="text-xs text-slate-500">Inizio e fine di ogni ora. Lascia vuote le ore che la scuola non usa.</p>
+                    </div>
+                    <button id="btn-close-hours" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer" title="Chiudi">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+                <div class="p-5 overflow-y-auto flex-grow space-y-4">
+                    <div class="flex flex-wrap items-end gap-2 p-3 rounded-2xl bg-brand-50/70 border border-brand-100">
+                        <label class="text-xs font-semibold text-brand-900">Inizio 1ª ora
+                            <input type="time" id="hours-gen-start" value="08:00" class="block mt-1 px-2 py-2 rounded-lg border border-slate-300 text-base">
+                        </label>
+                        <label class="text-xs font-semibold text-brand-900">Durata (min)
+                            <input type="number" id="hours-gen-len" value="60" min="10" max="120" step="5" class="block mt-1 w-20 px-2 py-2 rounded-lg border border-slate-300 text-base">
+                        </label>
+                        <button type="button" id="btn-hours-gen" class="px-3 py-2.5 rounded-lg bg-white border border-brand-200 text-brand-700 text-xs font-semibold hover:bg-brand-50 transition cursor-pointer">Compila in sequenza</button>
+                    </div>
+                    <div id="hours-rows" class="space-y-2"></div>
+                </div>
+                <div class="px-5 py-4 border-t border-slate-200 flex flex-wrap justify-between gap-2 bg-slate-50">
+                    <button type="button" id="btn-hours-reset" class="px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-200/60 text-sm font-medium transition cursor-pointer">Ripristina predefiniti</button>
+                    <button type="button" id="btn-hours-save" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition cursor-pointer">Salva orari</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="debug-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-slate-200">
+                <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">Ispezione e Modifica Dati Estratti</h3>
+                        <p class="text-xs text-slate-500">Puoi correggere manualmente eventuali celle o esportare/importare il JSON dell'orario.</p>
+                    </div>
+                    <button id="btn-close-debug" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+
+                <div class="p-6 overflow-y-auto space-y-4 flex-grow">
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-brand-50/70 p-3.5 rounded-2xl border border-brand-100">
+                        <span class="text-xs text-brand-900 font-medium">
+                            Modifica direttamente le celle del docente selezionato attualmente oppure modifica il JSON completo qui sotto.
+                        </span>
+                        <div class="flex gap-2">
+                            <button id="btn-copy-json" class="px-3 py-1.5 rounded-lg bg-white border border-brand-200 text-brand-700 text-xs font-semibold hover:bg-brand-50 transition cursor-pointer">
+                                Copia JSON
+                            </button>
+                            <button id="btn-apply-json" class="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700 transition cursor-pointer">
+                                Applica Modifiche JSON
+                            </button>
+                        </div>
+                    </div>
+
+                    <textarea id="json-editor" rows="14" class="w-full font-mono text-xs p-4 rounded-2xl border border-slate-300 bg-slate-900 text-emerald-300 focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-6">
+        <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl">☕</span>
+                <div>
+                    <h4 class="font-bold text-slate-800 text-base">Ti è utile? Offrimi un caffè o una pizza</h4>
+                    <p class="text-xs text-slate-500">Un piccolo contributo aiuta a mantenere e migliorare l'app. Grazie!</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <a href="https://paypal.me/gipa73/2EUR" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                    <span>☕</span> Caffè <span class="opacity-80">2€</span>
+                </a>
+                <a href="https://paypal.me/gipa73/8EUR" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                    <span>🍕</span> Pizza <span class="opacity-80">8€</span>
+                </a>
+                <a href="https://paypal.me/gipa73" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:border-brand-400 text-slate-700 text-sm font-semibold transition cursor-pointer">
+                    PayPal
+                </a>
+                <a href="https://revolut.me/gianpaolo_p73" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition cursor-pointer">
+                    Revolut
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="bg-white border-t border-slate-200/80 py-4 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <span>Cerca Docente • Orario scolastico • © 2026 Papa Gianpaolo • v2.6</span>
+            <span id="footer-period">Nessun orario caricato</span>
+        </div>
+    </footer>
+
+    <script>(function(){const e={LUN:'Lunedì',MAR:'Martedì',MER:'Mercoledì',GIO:'Giovedì',VEN:'Venerdì'},t=['LUN','MAR','MER','GIO','VEN'],appState={fileName:'',periodTitle:'',pageCount:0,teachers:[],classesList:[],selectedTeacher:null,selectedDay:m(),selectedHour:'ALL',classSelected:'',classDay:m(),classHour:'1',dropdownMatches:[],columnSlots:[]},n={1:'08:00 - 09:00',2:'09:00 - 10:00',3:'10:00 - 11:00',4:'11:00 - 12:00',5:'12:00 - 13:00',6:'13:00 - 14:00',7:'14:00 - 15:00',8:'15:00 - 16:00',9:'16:00 - 17:00',10:'17:00 - 18:00'},s='cercaDocente.hours.v1';let a=r();function r(){try{const e=JSON.parse(localStorage.getItem(s)||'null');if(e&&'object'==typeof e){const t={};for(let n=1;n<=10;n++)t[n]='string'==typeof e[n]?e[n]:'';return t}}catch(e){}return{...n}}function o(e){return a[e]||''}function l(e){return o(e)?o(e).split(' - ')[0]:''}function c(e){return o(e)?`${e}ª Ora (${o(e)})`:`${e}ª Ora`}const d={G:{label:'Giorno Libero',desc:'Il docente è nel suo giorno libero settimanale.',color:'amber'},'G1/2':{label:'Giorno Libero (1/2)',desc:'Riposo / giorno libero parziale o alternato.',color:'amber'},DL:{label:'Disposizione / Lab.',desc:'Docente a disposizione per supplenze o attività di laboratorio.',color:'sky'},D_L:{label:'Disposizione / Lab.',desc:'Docente a disposizione per supplenze o attività di laboratorio.',color:'sky'},DIT:{label:'Disposizione / ITP',desc:'Docente tecnico-pratico a disposizione o compresenza.',color:'cyan'},D_IT:{label:'Disposizione / ITP',desc:'Docente tecnico-pratico a disposizione o compresenza.',color:'cyan'},R:{label:'Ricevimento / Rec.',desc:'Ora dedicata al ricevimento genitori o sportello.',color:'purple'},STAFF:{label:'Staff Dirigenza',desc:'Impegnato in attività organizzative / Staff.',color:'rose'},UT:{label:'Ufficio Tecnico',desc:'In servizio presso l\'Ufficio Tecnico dell\'istituto.',color:'rose'},A:{label:'Attività / Altro',desc:'Attività interna o progetto.',color:'slate'}},i=new Map,u=new Set(['G','G1/2','DL','D_L','DIT','D_IT','R','UT','STAFF','A','T','N','M','F','LA','SA','CH','EL','MM','SCI','AT','IN','IT','BIN','AIN','AF','AM','AS','AL','AR','AE','AC','AA','BA','BI','BL','BM','BS','CI','CS','EI','FI','DI','ORARIO','SCOLASTICO','DAL','AL','LUNEDI','LUNEDÌ','MARTEDI','MARTEDÌ','MERCOLEDI','MERCOLEDÌ','GIOVEDI','GIOVEDÌ','VENERDI','VENERDÌ']);function m(){const e=(new Date).getDay();return e>=1&&e<=5?t[e-1]:'LUN'}function showToast(e,t="info",n=null){const s=document.getElementById('toast-container'),a=document.createElement('div'),r={info:'bg-slate-900 text-white border-slate-700',success:'bg-emerald-600 text-white border-emerald-500',error:'bg-rose-600 text-white border-rose-500',warning:'bg-amber-500 text-white border-amber-400'};a.className=`${r[t]||r.info} pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 transform translate-y-2 opacity-0`,a.innerHTML=`\n                <span class="flex-grow">${I(e)}</span>\n                ${n?`<button data-act class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 font-semibold text-xs cursor-pointer">${I(n.label)}</button>`:''}\n                <button data-close class="text-white/80 hover:text-white font-bold text-base leading-none cursor-pointer">&times;</button>\n            `,s.appendChild(a),requestAnimationFrame((()=>{a.classList.remove('translate-y-2','opacity-0')}));const o=()=>{a.classList.add('opacity-0','translate-y-2'),setTimeout((()=>a.remove()),300)};a.querySelector('[data-close]').addEventListener('click',o),n&&a.querySelector('[data-act]').addEventListener('click',(()=>{n.fn(),o()})),setTimeout(o,n?8e3:4500)}async function parseSchedulePDF(e){const t=document.getElementById('loading-indicator'),n=document.getElementById('loading-bar'),s=document.getElementById('loading-text');t.classList.remove('hidden'),n.style.width='10%',s.textContent='Lettura del file PDF...';try{const a=await e.arrayBuffer(),r=await (await window.pdfjsReady).getDocument({data:a,isEvalSupported:false}).promise,o=r.numPages;appState.fileName=e.name,appState.pageCount=o,appState.periodTitle='';const l=[];for(let e=1;e<=o;e++){n.style.width=`${10+Math.round(e/o*50)}%`,s.textContent=`Estrazione testo pagina ${e} di ${o}...`;const t=await r.getPage(e),a=t.getViewport({scale:1}),c=await t.getTextContent();let d=0;for(const e of c.items)e.transform&&Math.abs(e.transform[0])<.1&&Math.abs(e.transform[1])>.1&&d++;const i=d>.4*c.items.length,u=c.items.filter((e=>e.str&&e.str.trim().length>0)).map((n=>{const[,,,,s,r]=n.transform,[o,l]=a.convertToViewportPoint(s,r),c=n.width||4*n.str.length,d=n.height||10;let u=o,m=l;i&&0===t.rotate&&(u=l,m=a.width-o);const g=n.str,h=[],p=/\S+/g;let b;for(;null!==(b=p.exec(g));){const t=u+c*(b.index/g.length),n=c*(b[0].length/g.length);h.push({str:b[0],x:t,centerX:t+n/2,rightX:t+n,y:m,width:n,height:d,page:e})}return h})).flat(),m=u.reduce(((e,t)=>Math.max(e,t.rightX)),a.width);l.push({pageNum:e,items:u,width:m,height:a.height})}n.style.width='75%',s.textContent='Rilevamento struttura colonne (Giorni e Ore)...';const c=l[0],d=c.items.find((e=>/^ORARIO$/i.test(e.str)||/ORARIO\s+SCOLASTICO/i.test(e.str)));if(d){const e=c.items.filter((e=>Math.abs(e.y-d.y)<5)).sort(((e,t)=>e.x-t.x)).map((e=>e.str)).join(' ').match(/ORARIO\s+SCOLASTICO(?:\s+DAL\s+[\d\/-]+\s+AL\s+[\d\/-]+)?/i);appState.periodTitle=e?e[0].trim():'ORARIO SCOLASTICO'}const i=detectTableColumns(c.items,c.width);appState.columnSlots=i.slots,n.style.width='90%',s.textContent='Associazione docenti, classi e fasce orarie...';const u=[];for(const e of l){const t=extractTeachersFromPage(e.items,i,1===e.pageNum);u.push(...t)}const m=S(u);if(0===m.length)throw new Error('Nessun docente rilevato. Verifica che il PDF contenga testo selezionabile.');appState.teachers=m,appState.classesList=T(m),L(),n.style.width='100%',setTimeout((()=>{t.classList.add('hidden'),activateDashboard(),showToast(`Caricati con successo ${m.length} docenti da ${o} pagine!`,'success')}),250)}catch(e){t.classList.add('hidden'),showToast(`Errore durante la lettura del PDF: ${e.message}`,'error')}}function detectTableColumns(e,n){const s=[{key:'LUN',regex:/^luned[ìi]$/i},{key:'MAR',regex:/^marted[ìi]$/i},{key:'MER',regex:/^mercoled[ìi]$/i},{key:'GIO',regex:/^gioved[ìi]$/i},{key:'VEN',regex:/^venerd[ìi]$/i}],a=[];for(const t of s){const n=e.find((e=>t.regex.test(e.str.replace(/\s+/g,''))));n&&a.push({key:t.key,x:n.x,centerX:n.centerX,y:n.y})}a.sort(((e,t)=>e.x-t.x));const r=a.length>0?a[0].y:60,o=e.filter((e=>e.y>r+2&&e.y<r+45&&/^(10|[1-9])$/.test(e.str))).sort(((e,t)=>e.centerX-t.centerX)),l=[];for(const e of o)(0===l.length||Math.abs(e.centerX-l[l.length-1].centerX)>6)&&l.push(e);let c=115;if(l.length>=20){const e=[];for(let t=1;t<l.length;t++)e.push(l[t].centerX-l[t-1].centerX);e.sort(((e,t)=>e-t));const t=e[Math.floor(e.length/2)]||16;c=l[0].centerX-.55*t}else{const t=e.filter((e=>g(p(e.str))));if(t.length>=3){const e=t.map((e=>e.rightX)).sort(((e,t)=>e-t));c=e[Math.floor(.85*e.length)]+4}else a.length>0&&(c=Math.max(70,a[0].x-10))}const d=[];if(l.length>=20&&a.length>=4){let e=0,n=0;for(let s=0;s<l.length;s++){const a=l[s],r=parseInt(a.str,10);s>0&&r<=n&&e<t.length-1&&e++,n=r,d.push({day:t[e],hour:r,centerX:a.centerX,x:a.x})}}else{const e=[7,7,9,9,10],s=c+4,r=n-10;if(5===a.length)for(let n=0;n<5;n++){const o=0===n?s:a[n].x-4,l=4===n?r:a[n+1].x-4,c=e[n],i=(l-o)/c;for(let e=1;e<=c;e++)d.push({day:t[n],hour:e,centerX:o+(e-.5)*i,x:o+(e-1)*i})}else{const n=(r-s)/42;let a=0;t.forEach(((t,r)=>{const o=e[r];for(let e=1;e<=o;e++)d.push({day:t,hour:e,centerX:s+(a+.5)*n,x:s+a*n}),a++}))}}for(let e=0;e<d.length;e++){const t=0===e?c:d[e-1].centerX,s=e===d.length-1?n:d[e+1].centerX;d[e].minX=(t+d[e].centerX)/2,d[e].maxX=(d[e].centerX+s)/2}d.length>0&&(d[0].minX=c);const i=l.length>0?Math.max(...l.map((e=>e.y)))+6:r+25;return{teacherColMaxX:c,headerBottomY:i,headerDepth:i-r,slots:d}}function g(e){if(!e)return!1;const t=e.trim().toUpperCase();return!/\d/.test(t)&&!u.has(t)&&!(t.length<3)&&!((t.match(/[A-ZÀ-Ú]/g)||[]).length<3)&&/^[A-ZÀ-Ú][A-ZÀ-Ú\s.'-]*$/.test(t)}function h(e){const t=e.toUpperCase().replace(/\s+/g,' ').trim(),s=t.replace(/[\s.]/g,'');return i.has(s)?i.get(s):(i.set(s,t),t)}function extractTeachersFromPage(e,t,n){const{teacherColMaxX:s,headerBottomY:a,headerDepth:r,slots:o}=t;let l=15;if(n)l=a;else{const t=e.find((e=>/^luned[ìi]$/i.test(e.str)));t&&(l=t.y+(r||20))}const c=e.filter((e=>e.y>l&&!/^(ORARIO|SCOLASTICO)$/i.test(e.str))),d=c.filter((e=>e.x<s&&y(e.str))).sort(((e,t)=>e.y-t.y||e.x-t.x)),i=c.filter((e=>e.x>=s)).sort(((e,t)=>e.y-t.y||e.x-t.x)),u=[];for(const e of d){const t=u.find((t=>Math.abs(t.y-e.y)<=6.5));t?(t.parts.push(e),t.y=t.parts.reduce(((e,t)=>e+t.y),0)/t.parts.length):u.push({y:e.y,parts:[e]})}u.sort(((e,t)=>e.y-t.y));const m=u.map((e=>(e.parts.sort(((e,t)=>e.x-t.x)),{name:h(e.parts.map((e=>b(e.str))).join(' ').replace(/\s+/g,' ').trim()),y:e.y,schedule:{LUN:{},MAR:{},MER:{},GIO:{},VEN:{}}}))).filter((e=>g(e.name)));if(0===m.length)return[];const f=[];for(let e=1;e<m.length;e++)f.push(m[e].y-m[e-1].y);f.sort(((e,t)=>e-t));const I=f.length?f[Math.floor(f.length/2)]:17,E=Math.min(6,.38*I);for(const e of i){let t=null;for(let n=0;n<m.length;n++){const s=m[n].y-E,a=(n+1<m.length?m[n+1].y:m[n].y+I)-E;if(e.y>=s&&e.y<a){t=m[n];break}}if(!t){let n=1/0;for(const s of m){const a=Math.abs(s.y-e.y);a<n&&(n=a,t=s)}if(!t||n>13)continue}let n=o.find((t=>e.centerX>=t.minX&&e.centerX<t.maxX));if(!n){let t=1/0;for(const s of o){const a=Math.abs(s.centerX-e.centerX);a<t&&(t=a,n=s)}}if(n){const s=t.schedule[n.day][n.hour],a=p(e.str);a&&(s?s.includes(a)||(t.schedule[n.day][n.hour]=N(s,a)):t.schedule[n.day][n.hour]=a)}}return m}function p(e){return C(e).replace(/\s+/g,'').trim()}function b(e){return C(e).toUpperCase().replace(/\s+/g,' ').trim()}const f=new Set(['ORARIO','SCOLASTICO','DAL','LUNEDI','LUNEDÌ','MARTEDI','MARTEDÌ','MERCOLEDI','MERCOLEDÌ','GIOVEDI','GIOVEDÌ','VENERDI','VENERDÌ']);function y(e){const t=b(e);return!(!t||/\d/.test(t))&&!f.has(t)&&/^[A-ZÀ-Ú][A-ZÀ-Ú\s.'’-]*$/.test(t)}function I(e){return String(e??'').replace(/[&<>"']/g,(e=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[e])))}function E(e){return String(e||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase()}const x='cercaDocente.v1';function L(){try{localStorage.setItem(x,JSON.stringify({fileName:appState.fileName,periodTitle:appState.periodTitle,pageCount:appState.pageCount,teachers:appState.teachers,savedAt:(new Date).toISOString()}))}catch(e){}}function A(){try{const e=localStorage.getItem(x);if(!e)return null;const t=JSON.parse(e),n=O(t.teachers);return n.length?{...t,teachers:n}:null}catch(e){return null}}function v(){try{localStorage.removeItem(x)}catch(e){}}function O(e){return Array.isArray(e)?e.filter((e=>e&&'string'==typeof e.name&&e.name.trim())).map((e=>{const n={};for(const s of t){n[s]={};const t=e.schedule&&'object'==typeof e.schedule[s]&&e.schedule[s]||{};for(let e=1;e<=10;e++)null!=t[e]&&String(t[e]).trim()&&(n[s][e]=String(t[e]).trim())}return{name:e.name.trim(),schedule:n}})):[]}function C(e){return String(e||'').replace(/А/g,'A').replace(/В/g,'B').replace(/Е/g,'E').replace(/К/g,'K').replace(/М/g,'M').replace(/Н/g,'H').replace(/О/g,'O').replace(/Р/g,'P').replace(/С/g,'C').replace(/Т/g,'T').replace(/Х/g,'X').replace(/Ι/g,'I').replace(/[’‘`´]/g,"'")}function N(e,t){return/^\d[A-Z]*$/.test(e)&&/^[A-Z]+$/.test(t)&&(e=>/^\d[A-Z]{1,4}$/.test(e))(e+t)?e+t:'D'!==e||'L'!==t&&'IT'!==t?'D'!==t||'L'!==e&&'IT'!==e?`${e} / ${t}`:t+e:e+t}function S(e){const n=new Map;for(const s of e){const e=h(b(s.name));if(g(e))if(n.has(e)){const a=n.get(e);for(const e of t)for(let t=1;t<=10;t++)s.schedule[e][t]&&!a.schedule[e][t]&&(a.schedule[e][t]=s.schedule[e][t])}else n.set(e,{name:e,schedule:s.schedule})}return Array.from(n.values()).sort(((e,t)=>e.name.localeCompare(t.name,'it')))}function T(e){const n=new Set;for(const s of e)for(const e of t)for(let t=1;t<=10;t++){const a=s.schedule[e][t];if(!a)continue;const r=a.split('/').map((e=>e.trim()));for(const e of r)/^[1-5][A-Z0-9-]{1,5}$/i.test(e)&&n.add(e.toUpperCase())}return Array.from(n).sort(((e,t)=>e.localeCompare(t,'it')))}function activateDashboard(){document.getElementById('upload-section').classList.add('hidden'),document.getElementById('app-dashboard').classList.remove('hidden'),document.getElementById('btn-change-pdf').classList.remove('hidden'),document.getElementById('btn-toggle-debug').classList.remove('hidden'),document.getElementById('stat-filename').textContent=appState.fileName,document.getElementById('stat-teachers').textContent=appState.teachers.length,document.getElementById('stat-pages').textContent=appState.pageCount,document.getElementById('stat-classes').textContent=appState.classesList.length;const e=appState.periodTitle||`File caricato: ${appState.fileName}`;document.getElementById('header-subtitle').textContent=e,document.getElementById('footer-period').textContent=e;const t=document.getElementById('class-select');t.innerHTML='<option value="">-- Scegli una classe --</option>',appState.classesList.forEach((e=>{const n=document.createElement('option');n.value=e,n.textContent=`Classe ${e}`,t.appendChild(n)})),R(),document.getElementById('hour-select').value=appState.selectedHour,document.getElementById('class-hour-select').value=appState.classHour;let n=null;try{n=localStorage.getItem(x+'.lastTeacher')}catch(e){}const s=n&&appState.teachers.find((e=>e.name===n));s?M(s):(appState.selectedTeacher=null,document.getElementById('teacher-search-input').value='',document.getElementById('btn-clear-teacher').classList.add('hidden'),$(),D())}function R(){document.querySelectorAll('.day-btn').forEach((e=>{const t=e.dataset.day===appState.selectedDay;e.className=t?'day-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-bold border border-brand-600 bg-brand-600 text-white shadow-sm transition cursor-pointer':'day-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:border-slate-300 transition cursor-pointer'})),document.querySelectorAll('.class-day-btn').forEach((e=>{const t=e.dataset.day===appState.classDay;e.className=t?'class-day-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-bold border border-brand-600 bg-brand-600 text-white shadow-sm transition cursor-pointer':'class-day-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:border-slate-300 transition cursor-pointer'}))}function B(e=""){const t=document.getElementById('teacher-dropdown'),n=E(e.trim()).replace(/[\s.']/g,''),s=n?appState.teachers.filter((e=>E(e.name).replace(/[\s.']/g,'').includes(n))).sort(((e,t)=>(E(e.name).replace(/[\s.']/g,'').startsWith(n)?0:1)-(E(t.name).replace(/[\s.']/g,'').startsWith(n)?0:1))):appState.teachers;appState.dropdownMatches=s,0===s.length?t.innerHTML=`<div class="p-4 text-sm text-slate-500 text-center">Nessun docente trovato per "${I(e)}"</div>`:(t.innerHTML=s.map((e=>{const t=appState.selectedTeacher&&appState.selectedTeacher.name===e.name;return`\n                        <button type="button" data-teacher="${I(e.name)}" class="w-full text-left px-4 py-3 text-sm flex items-center justify-between hover:bg-brand-50 transition cursor-pointer ${t?'bg-brand-50/80 font-bold text-brand-700':'text-slate-700 font-medium'}">\n                            <span>${I(e.name)}</span>\n                            ${t?'<span class="text-xs bg-brand-600 text-white px-2 py-0.5 rounded-full">Selezionato</span>':''}\n                        </button>\n                    `})).join(''),t.querySelectorAll('button[data-teacher]').forEach((e=>{e.addEventListener('click',(()=>{const n=appState.teachers.find((t=>t.name===e.dataset.teacher));n&&M(n),t.classList.add('hidden')}))}))),t.classList.remove('hidden')}function M(e){appState.selectedTeacher=e;try{localStorage.setItem(x+'.lastTeacher',e.name)}catch(e){}document.getElementById('teacher-search-input').value=e.name,document.getElementById('btn-clear-teacher').classList.remove('hidden'),$(),D()}function w(e){if(!e||''===e.trim())return{type:'EMPTY',display:'—',badge:'Ora buca / Non in classe',description:'Il docente non ha lezioni o impegni assegnati in quest\'ora.',bannerClass:'from-slate-700 to-slate-800',valueColor:'text-slate-400',badgeClass:'bg-slate-100 text-slate-600'};const t=e.trim().toUpperCase(),n=Object.keys(d).find((e=>t===e||t.startsWith(e+' ')));if(n){const t=d[n],s={amber:{banner:'from-amber-600 to-orange-700',value:'text-amber-600',badge:'bg-amber-50 text-amber-800 border border-amber-200'},sky:{banner:'from-sky-600 to-blue-700',value:'text-sky-600',badge:'bg-sky-50 text-sky-800 border border-sky-200'},cyan:{banner:'from-cyan-600 to-teal-700',value:'text-cyan-600',badge:'bg-cyan-50 text-cyan-800 border border-cyan-200'},purple:{banner:'from-purple-600 to-indigo-700',value:'text-purple-600',badge:'bg-purple-50 text-purple-800 border border-purple-200'},rose:{banner:'from-rose-600 to-pink-700',value:'text-rose-600',badge:'bg-rose-50 text-rose-800 border border-rose-200'},slate:{banner:'from-slate-700 to-slate-800',value:'text-slate-700',badge:'bg-slate-100 text-slate-700'}}[t.color];return{type:'SPECIAL',display:e,badge:t.label,description:t.desc,bannerClass:s.banner,valueColor:s.value,badgeClass:s.badge}}return{type:'CLASS',display:e,badge:'In Classe (Lezione)',description:`Il docente è regolarmente in aula con la classe ${e}.`,bannerClass:'from-brand-600 to-indigo-800',valueColor:'text-brand-700',badgeClass:'bg-emerald-50 text-emerald-700 border border-emerald-200'}}function $(){const t=appState.selectedTeacher,n=document.getElementById('result-empty-state'),s=document.getElementById('result-single-hour'),a=document.getElementById('result-full-day');if(!t)return n.classList.remove('hidden'),s.classList.add('hidden'),void a.classList.add('hidden');n.classList.add('hidden');const r=e[appState.selectedDay],o=t.schedule[appState.selectedDay]||{};if('ALL'===appState.selectedHour){s.classList.add('hidden'),a.classList.remove('hidden'),document.getElementById('res-fullday-teacher').textContent=t.name,document.getElementById('res-fullday-day').textContent=r;let e=0;const n=document.getElementById('res-fullday-grid');n.innerHTML='';for(let t=1;t<=10;t++){const s=w(o[t]||'');'EMPTY'!==s.type&&e++;const a=document.createElement('div');a.className="p-3.5 rounded-2xl border transition cursor-pointer hover:shadow-md "+('CLASS'===s.type?'bg-white border-brand-200 shadow-sm':'SPECIAL'===s.type?'bg-amber-50/40 border-amber-200/80':'bg-slate-50/70 border-slate-200/60 opacity-75'),a.innerHTML=`\n                        <div class="flex items-center justify-between text-xs text-slate-400 font-semibold mb-1">\n                            <span>${t}ª Ora</span>\n                            <span class="text-[10px]">${l(t)}</span>\n                        </div>\n                        <div class="text-xl font-black ${s.valueColor} truncate">${I(s.display)}</div>\n                        <div class="text-[11px] font-medium text-slate-500 truncate mt-0.5">${s.badge}</div>\n                    `,a.addEventListener('click',(()=>{appState.selectedHour=String(t),document.getElementById('hour-select').value=String(t),$(),D()})),n.appendChild(a)}document.getElementById('res-fullday-summary').textContent=`${e} ore impegnate su 10`}else{a.classList.add('hidden'),s.classList.remove('hidden');const e=parseInt(appState.selectedHour,10),n=w(o[e]||'');document.getElementById('result-banner').className=`bg-gradient-to-r ${n.bannerClass} p-6 sm:p-8 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-6 transition-all`,document.getElementById('res-day-label').textContent=r,document.getElementById('res-hour-label').textContent=c(e),document.getElementById('res-teacher-name').textContent=t.name,document.getElementById('res-status-description').textContent=n.description;const l=document.getElementById('res-class-value');l.textContent=n.display,l.className=`text-4xl sm:text-5xl font-black tracking-tight ${n.valueColor}`;const d=document.getElementById('res-class-badge');d.textContent=n.badge,d.className=`inline-block mt-2 text-xs font-semibold px-3 py-1 rounded-full ${n.badgeClass}`,document.getElementById('quick-day-name').textContent=r;const i=document.getElementById('quick-day-slots');i.innerHTML='';for(let t=1;t<=10;t++){const n=o[t]||'—',s=t===e,a=document.createElement('button');a.type='button',a.className="p-2 rounded-xl border text-center transition cursor-pointer "+(s?'bg-brand-600 border-brand-600 text-white shadow-md scale-105':'—'!==n?'bg-white border-slate-200 hover:border-brand-400 text-slate-800':'bg-slate-100/80 border-slate-200/70 text-slate-400 hover:bg-white'),a.innerHTML=`\n                        <span class="block text-[10px] font-bold uppercase ${s?'text-brand-200':'text-slate-400'}">${t}ª</span>\n                        <span class="block text-xs sm:text-sm font-extrabold truncate mt-0.5">${I(n)}</span>\n                    `,a.addEventListener('click',(()=>{appState.selectedHour=String(t),document.getElementById('hour-select').value=String(t),$(),D()})),i.appendChild(a)}}}function D(){const e=appState.selectedTeacher,n=document.getElementById('weekly-schedule-card'),s=document.getElementById('weekly-table-body');if(e){n.classList.remove('hidden'),s.innerHTML='';for(let n=1;n<=10;n++){const a=document.createElement('tr');a.className='hover:bg-slate-50/80 transition';let r=`\n                    <td class="py-3 px-4 font-bold text-slate-700 bg-slate-50/50 border-r border-slate-100">\n                        <div class="text-xs sm:text-sm">${n}ª Ora</div>\n                        <div class="text-[10px] font-normal text-slate-400">${o(n)}</div>\n                    </td>\n                `;for(const s of t){const t=w(e.schedule[s]&&e.schedule[s][n]||''),a=s===appState.selectedDay&&('ALL'===appState.selectedHour||parseInt(appState.selectedHour,10)===n);let o='py-2.5 px-3 text-center cursor-pointer transition border-r border-slate-100 last:border-r-0 ';a?o+='bg-brand-100/80 ring-2 ring-inset ring-brand-500 font-black ':'CLASS'===t.type?o+='hover:bg-brand-50/60 ':'SPECIAL'===t.type?o+='bg-amber-50/30 hover:bg-amber-50/70 ':o+='text-slate-300 hover:bg-slate-100/60 ',r+=`<td data-day="${s}" data-hour="${n}" class="${o}">${'CLASS'===t.type?`<span class="inline-block px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold ${a?'bg-brand-600 text-white shadow-sm':'bg-brand-50 text-brand-700'}">${I(t.display)}</span>`:'SPECIAL'===t.type?`<span class="inline-block px-2 py-0.5 rounded-lg text-xs font-bold ${a?'bg-amber-600 text-white':'bg-amber-100/80 text-amber-800'}">${I(t.display)}</span>`:"<span class=\"text-slate-300 font-medium\">—</span>"}</td>`}a.innerHTML=r,a.querySelectorAll('td[data-day]').forEach((e=>{e.addEventListener('click',(()=>{appState.selectedDay=e.dataset.day,appState.selectedHour=e.dataset.hour,document.getElementById('hour-select').value=e.dataset.hour,R(),$(),D()}))})),s.appendChild(a)}}else n.classList.add('hidden')}function k(){const t=document.getElementById('class-results-container'),n=appState.classSelected;if(!n)return void(t.innerHTML="\n                    <div class=\"text-center py-8 text-slate-500\">\n                        Seleziona una classe dal menu a tendina per vedere i docenti assegnati.\n                    </div>\n                ");const s=appState.classDay,a=e[s];if('ALL'===appState.classHour){let e=`\n                    <div class="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">\n                        <div>\n                            <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Orario Giornaliero Classe</span>\n                            <h3 class="text-2xl font-extrabold text-slate-800">Classe ${I(n)} — ${a}</h3>\n                        </div>\n                    </div>\n                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">\n                `;for(let t=1;t<=10;t++){const a=U(n,s,t);e+=`\n                        <div class="p-4 rounded-2xl border ${a.length>0?'bg-white border-brand-200 shadow-sm':'bg-slate-50 border-slate-200/70'}">\n                            <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-2">\n                                <span>${t}ª Ora</span>\n                                <span>${l(t)}</span>\n                            </div>\n                            ${a.length>0?a.map((e=>`\n                                    <div class="text-sm font-bold text-brand-700 bg-brand-50 px-2.5 py-1.5 rounded-lg mb-1.5 last:mb-0">\n                                        ${I(e.name)}\n                                    </div>\n                                `)).join(''):'<div class="text-xs text-slate-400 italic py-1">Nessun docente</div>'}\n                        </div>\n                    `}e+='</div>',t.innerHTML=e}else{const e=parseInt(appState.classHour,10),r=U(n,s,e);t.innerHTML=`\n                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5 mb-6">\n                        <div>\n                            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-600 mb-1">\n                                <span>${a}</span>\n                                <span>•</span>\n                                <span>${c(e)}</span>\n                            </div>\n                            <h3 class="text-2xl sm:text-3xl font-black text-slate-800">Classe ${I(n)}</h3>\n                        </div>\n                        <span class="self-start sm:self-center px-3.5 py-1.5 rounded-full text-xs font-bold ${r.length>0?'bg-emerald-50 text-emerald-700 border border-emerald-200':'bg-slate-100 text-slate-600'}">\n                            ${r.length} ${1===r.length?'docente in aula':'docenti in aula'}\n                        </span>\n                    </div>\n\n                    ${r.length>0?`<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">\n                            ${r.map((e=>`\n                                <div class="p-5 rounded-2xl bg-brand-50/60 border border-brand-200 flex items-center justify-between gap-3">\n                                    <div>\n                                        <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600 block">Docente in servizio</span>\n                                        <span class="text-lg font-extrabold text-slate-900">${I(e.name)}</span>\n                                    </div>\n                                    <button type="button" data-goto-teacher="${I(e.name)}" class="px-3 py-2 rounded-xl bg-white hover:bg-brand-600 text-brand-700 hover:text-white border border-brand-200 text-xs font-bold transition shadow-sm cursor-pointer">\n                                        Vedi Orario\n                                    </button>\n                                </div>\n                            `)).join('')}\n                        </div>`:`<div class="text-center py-8 bg-slate-50 rounded-2xl border border-slate-200/70">\n                            <p class="text-slate-600 font-semibold">Nessun docente risulta assegnato alla classe ${I(n)} in quest'ora.</p>\n                            <p class="text-xs text-slate-400 mt-1">La classe potrebbe essere uscita o non avere lezione in questa fascia oraria.</p>\n                        </div>`}\n                `,t.querySelectorAll('button[data-goto-teacher]').forEach((e=>{e.addEventListener('click',(()=>{const t=appState.teachers.find((t=>t.name===e.dataset.gotoTeacher));t&&(appState.selectedDay=appState.classDay,appState.selectedHour=appState.classHour,document.getElementById('hour-select').value=appState.classHour,te('teacher'),R(),M(t))}))}))}}function U(e,t,n){const s=e.toUpperCase();return appState.teachers.filter((e=>(e.schedule[t]&&e.schedule[t][n]||'').split('/').map((e=>e.trim().toUpperCase())).includes(s)))}function H(){const e=new Date,n=e.getDay();if(n<1||n>5)return{day:null,hour:null};const s=60*e.getHours()+e.getMinutes();for(let e=1;e<=10;e++){if(!o(e))continue;const[a,r]=o(e).split(' - ').map((e=>{const[t,n]=e.split(':').map(Number);return 60*t+n}));if(s>=a&&s<r)return{day:t[n-1],hour:String(e)}}return{day:t[n-1],hour:null}}function P(e){const{day:t,hour:n}=H();t?n||showToast('Ora fuori dall\'orario scolastico: mostro tutta la giornata.','info'):showToast('Oggi non è un giorno di lezione: mostro il lunedì.','info');const s=t||'LUN',a=n||'ALL';'teacher'===e?(appState.selectedDay=s,appState.selectedHour=a,document.getElementById('hour-select').value=a,R(),$(),D()):(appState.classDay=s,appState.classHour=a,document.getElementById('class-hour-select').value=a,R(),k())}function G(){const e=A(),t=document.getElementById('resume-box');if(!e)return void t.classList.add('hidden');let n='';try{n=new Date(e.savedAt).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}catch(e){}document.getElementById('resume-info').textContent=`${e.fileName||'Orario'} · ${e.teachers.length} docenti${n?' · salvato il '+n:''}`,t.classList.remove('hidden')}function F(){const e=A();e?(appState.fileName=e.fileName||'Orario salvato',appState.periodTitle=e.periodTitle||'',appState.pageCount=e.pageCount||0,appState.teachers=e.teachers,appState.classesList=T(e.teachers),activateDashboard(),showToast(`Ripreso l'orario salvato (${e.teachers.length} docenti).`,'success')):showToast('Nessun orario salvato trovato.','warning')}function z(e){return JSON.parse(JSON.stringify(e))}function X(e){appState.teachers.sort(((e,t)=>e.name.localeCompare(t.name,'it'))),appState.classesList=T(appState.teachers),L(),document.getElementById('stat-teachers').textContent=appState.teachers.length,document.getElementById('stat-classes').textContent=appState.classesList.length;const t=document.getElementById('class-select');t.innerHTML='<option value="">-- Scegli una classe --</option>'+appState.classesList.map((e=>`<option value="${I(e)}">Classe ${I(e)}</option>`)).join(''),appState.classesList.includes(appState.classSelected)?t.value=appState.classSelected:appState.classSelected='';const n=e&&appState.teachers.find((t=>t.name===e));if(n)M(n);else{appState.selectedTeacher=null;try{localStorage.removeItem(x+'.lastTeacher')}catch(e){}document.getElementById('teacher-search-input').value='',document.getElementById('btn-clear-teacher').classList.add('hidden'),$(),D()}k()}function V(e,t){appState.teachers=e,X(t),showToast('Modifica annullata.','info')}function Z(e,n){const s=b(n);if(!s)throw new Error('Il nome non può essere vuoto.');if(s===e.name)return;const a=z(appState.teachers),r=e.name,o=appState.teachers.find((t=>t!==e&&t.name===s));if(o){for(const n of t)for(let t=1;t<=10;t++){const s=e.schedule[n][t];if(!s)continue;const a=o.schedule[n][t];a?a===s||a.split(' / ').includes(s)||(o.schedule[n][t]=`${a} / ${s}`):o.schedule[n][t]=s}appState.teachers=appState.teachers.filter((t=>t!==e)),X(s),showToast(`${r} unito a ${s}.`,'success',{label:'Annulla',fn:()=>V(a,r)})}else e.name=s,X(s),showToast(`Nome cambiato in ${s}.`,'success',{label:'Annulla',fn:()=>V(a,r)})}function j(e){const t=z(appState.teachers);appState.teachers=appState.teachers.filter((t=>t!==e)),X(null),showToast(`${e.name} eliminato.`,'success',{label:'Annulla',fn:()=>V(t,e.name)})}let q='rename';function J(e){const t=appState.selectedTeacher;if(!t)return;q=e;const n='delete'===e;document.getElementById('teacher-modal-title').textContent=n?'Eliminare il docente?':'Modifica nome docente',document.getElementById('teacher-modal-text').textContent=n?`${t.name} e tutto il suo orario verranno rimossi.`:`Nome attuale: ${t.name}`,document.getElementById('teacher-name-field').classList.toggle('hidden',n);const s=document.getElementById('btn-teacher-confirm');s.textContent=n?'Elimina':'Salva',s.className="px-5 py-2.5 rounded-xl text-white text-sm font-semibold transition cursor-pointer "+(n?'bg-rose-600 hover:bg-rose-700':'bg-brand-600 hover:bg-brand-700');const a=document.getElementById('teacher-new-name');a.value=t.name,document.getElementById('teacher-modal').classList.remove('hidden'),n||(a.focus(),a.select())}function _(){for(const e of['hour-select','class-hour-select']){const t=document.getElementById(e),n=t.value;t.innerHTML='<option value="ALL">Tutto il giorno</option>'+Array.from({length:10},((e,t)=>t+1)).map((e=>`<option value="${e}">${I(c(e))}</option>`)).join(''),t.value=n&&t.querySelector(`option[value="${n}"]`)?n:'hour-select'===e?appState.selectedHour:appState.classHour}}function W(e){const t=/^(\d{1,2}):(\d{2})$/.exec(e||'');return t?60*Number(t[1])+Number(t[2]):null}function Y(e){return`${String(Math.floor(e/60)).padStart(2,'0')}:${String(e%60).padStart(2,'0')}`}function K(e){document.getElementById('hours-rows').innerHTML=Array.from({length:10},((e,t)=>t+1)).map((t=>{const[n,s]=(e[t]||'').split(' - ');return`\n                    <div class="grid grid-cols-[3.5rem_1fr_auto_1fr] items-center gap-2">\n                        <span class="text-sm font-bold text-slate-700">${t}ª</span>\n                        <input type="time" data-h="${t}" data-k="s" value="${I(n||'')}" aria-label="Inizio ${t}ª ora" class="w-full px-2 py-2 rounded-lg border border-slate-300 text-base">\n                        <span class="text-slate-400">–</span>\n                        <input type="time" data-h="${t}" data-k="e" value="${I(s||'')}" aria-label="Fine ${t}ª ora" class="w-full px-2 py-2 rounded-lg border border-slate-300 text-base">\n                    </div>`})).join('')}function Q(){const e={};for(let t=1;t<=10;t++){const n=document.querySelector(`#hours-rows input[data-h="${t}"][data-k="s"]`).value,s=document.querySelector(`#hours-rows input[data-h="${t}"][data-k="e"]`).value;if(!n&&!s){e[t]='';continue}const a=W(n),r=W(s);if(null==a||null==r)throw new Error(`Completa inizio e fine della ${t}ª ora (o lasciale entrambe vuote).`);if(r<=a)throw new Error(`La ${t}ª ora finisce prima di iniziare.`);e[t]=`${n} - ${s}`}return e}function ee(e){a=e;try{localStorage.setItem(s,JSON.stringify(e))}catch(e){}_(),appState.teachers.length&&($(),D(),k())}function te(e){const t=document.getElementById('tab-search-teacher'),n=document.getElementById('tab-search-class'),s=document.getElementById('view-teacher-search'),a=document.getElementById('view-class-search');'teacher'===e?(t.className='px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-brand-700 shadow-sm transition flex items-center gap-1.5 cursor-pointer',n.className='px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 cursor-pointer',s.classList.remove('hidden'),a.classList.add('hidden')):(n.className='px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-brand-700 shadow-sm transition flex items-center gap-1.5 cursor-pointer',t.className='px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 cursor-pointer',a.classList.remove('hidden'),s.classList.add('hidden'),k())}document.addEventListener('DOMContentLoaded',(()=>{const e=document.getElementById('drop-zone'),t=document.getElementById('pdf-input');document.getElementById('btn-select-file').addEventListener('click',(e=>{e.stopPropagation(),t.click()})),e.addEventListener('click',(()=>t.click())),t.addEventListener('change',(e=>{e.target.files&&e.target.files[0]&&parseSchedulePDF(e.target.files[0])})),['dragenter','dragover'].forEach((t=>{e.addEventListener(t,(t=>{t.preventDefault(),t.stopPropagation(),e.classList.add('border-brand-600','bg-brand-100/60','scale-[1.01]')}))})),['dragleave','drop'].forEach((t=>{e.addEventListener(t,(t=>{t.preventDefault(),t.stopPropagation(),e.classList.remove('border-brand-600','bg-brand-100/60','scale-[1.01]')}))})),e.addEventListener('drop',(e=>{const t=e.dataTransfer.files;t&&t[0]&&('application/pdf'===t[0].type||t[0].name.toLowerCase().endsWith('.pdf')?parseSchedulePDF(t[0]):showToast('Per favore carica un file in formato PDF valido.','warning'))})),document.getElementById('btn-change-pdf').addEventListener('click',(()=>{t.value='',document.getElementById('app-dashboard').classList.add('hidden'),document.getElementById('upload-section').classList.remove('hidden'),document.getElementById('btn-change-pdf').classList.add('hidden'),document.getElementById('btn-toggle-debug').classList.add('hidden'),G()}));const s=document.getElementById('teacher-search-input'),r=document.getElementById('teacher-dropdown'),o=document.getElementById('btn-clear-teacher'),l=document.getElementById('btn-dropdown-teacher');s.addEventListener('focus',(()=>{B(s.value)})),s.addEventListener('keydown',(e=>{if('Enter'===e.key){e.preventDefault();const t=appState.dropdownMatches&&appState.dropdownMatches[0];t&&(M(t),r.classList.add('hidden'),s.blur())}else'Escape'===e.key&&r.classList.add('hidden')})),s.addEventListener('input',(e=>{const t=e.target.value;o.classList.toggle('hidden',0===t.length),B(t)})),o.addEventListener('click',(()=>{s.value='',o.classList.add('hidden'),s.focus(),B('')})),l.addEventListener('click',(e=>{e.stopPropagation(),r.classList.contains('hidden')?B(''):r.classList.add('hidden')})),document.addEventListener('click',(e=>{s.contains(e.target)||r.contains(e.target)||l.contains(e.target)||r.classList.add('hidden')})),document.querySelectorAll('.day-btn').forEach((e=>{e.addEventListener('click',(()=>{appState.selectedDay=e.dataset.day,R(),$(),D()}))})),document.getElementById('hour-select').addEventListener('change',(e=>{appState.selectedHour=e.target.value,$(),D()})),document.getElementById('tab-search-teacher').addEventListener('click',(()=>te('teacher'))),document.getElementById('tab-search-class').addEventListener('click',(()=>te('class'))),document.getElementById('class-select').addEventListener('change',(e=>{appState.classSelected=e.target.value,k()})),document.querySelectorAll('.class-day-btn').forEach((e=>{e.addEventListener('click',(()=>{appState.classDay=e.dataset.day,R(),k()}))})),document.getElementById('class-hour-select').addEventListener('change',(e=>{appState.classHour=e.target.value,k()}));const c=document.getElementById('debug-modal'),d=document.getElementById('json-editor');document.getElementById('btn-toggle-debug').addEventListener('click',(()=>{d.value=JSON.stringify(appState.teachers,null,2),c.classList.remove('hidden')})),document.getElementById('btn-close-debug').addEventListener('click',(()=>{c.classList.add('hidden')})),c.addEventListener('click',(e=>{e.target===c&&c.classList.add('hidden')})),document.addEventListener('keydown',(e=>{'Escape'!==e.key||c.classList.contains('hidden')||c.classList.add('hidden')}));const i=document.getElementById('teacher-modal'),u=()=>i.classList.add('hidden');document.getElementById('btn-edit-teacher').addEventListener('click',(()=>J('rename'))),document.getElementById('btn-delete-teacher').addEventListener('click',(()=>J('delete'))),document.getElementById('btn-teacher-cancel').addEventListener('click',u),i.addEventListener('click',(e=>{e.target===i&&u()})),document.addEventListener('keydown',(e=>{'Escape'===e.key&&u()})),document.getElementById('teacher-form').addEventListener('submit',(e=>{e.preventDefault();const t=appState.selectedTeacher;if(t)try{'delete'===q?j(t):Z(t,document.getElementById('teacher-new-name').value),u()}catch(e){showToast(e.message,'error')}else u()})),_();const m=document.getElementById('hours-modal');document.getElementById('btn-hours').addEventListener('click',(()=>{K(a),m.classList.remove('hidden')})),document.getElementById('btn-close-hours').addEventListener('click',(()=>m.classList.add('hidden'))),m.addEventListener('click',(e=>{e.target===m&&m.classList.add('hidden')})),document.addEventListener('keydown',(e=>{'Escape'===e.key&&m.classList.add('hidden')})),document.getElementById('btn-hours-gen').addEventListener('click',(()=>{const e=W(document.getElementById('hours-gen-start').value),t=parseInt(document.getElementById('hours-gen-len').value,10);if(null==e||!(t>0))return void showToast('Indica inizio e durata validi.','warning');const n={};for(let s=1;s<=10;s++){const a=e+(s-1)*t;n[s]=a+t<1440?`${Y(a)} - ${Y(a+t)}`:''}K(n),showToast('Orari compilati: controlla e premi "Salva orari".','info')})),document.getElementById('btn-hours-reset').addEventListener('click',(()=>{K(n)})),document.getElementById('btn-hours-save').addEventListener('click',(()=>{try{ee(Q()),m.classList.add('hidden'),showToast('Orari salvati!','success')}catch(e){showToast(e.message,'error')}})),document.getElementById('btn-now-teacher').addEventListener('click',(()=>P('teacher'))),document.getElementById('btn-now-class').addEventListener('click',(()=>P('class'))),document.getElementById('btn-resume').addEventListener('click',F),document.getElementById('btn-forget').addEventListener('click',(()=>{v();try{localStorage.removeItem(x+'.lastTeacher')}catch(e){}G(),showToast('Orario salvato eliminato da questo browser.','info')})),G(),document.getElementById('btn-copy-json').addEventListener('click',(()=>{const e=d.value,t=()=>{d.select();try{document.execCommand('copy'),showToast('Dati JSON copiati negli appunti!','success')}catch(e){showToast('Copia non riuscita: seleziona il testo e copialo a mano.','warning')}};navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(e).then((()=>showToast('Dati JSON copiati negli appunti!','success'))).catch(t):t()})),document.getElementById('btn-apply-json').addEventListener('click',(()=>{try{const e=JSON.parse(d.value);if(!Array.isArray(e))throw new Error('Il formato JSON deve essere un elenco di docenti.');const t=O(e);if(0===t.length)throw new Error('Nessun docente valido (ogni voce deve avere "name").');appState.teachers=t.sort(((e,t)=>e.name.localeCompare(t.name,'it'))),appState.classesList=T(appState.teachers),L(),document.getElementById('stat-teachers').textContent=appState.teachers.length,document.getElementById('stat-classes').textContent=appState.classesList.length;const n=document.getElementById('class-select');if(n.innerHTML='<option value="">-- Scegli una classe --</option>'+appState.classesList.map((e=>`<option value="${I(e)}">Classe ${I(e)}</option>`)).join(''),appState.classesList.includes(appState.classSelected)?n.value=appState.classSelected:appState.classSelected='',appState.selectedTeacher){const e=appState.teachers.find((e=>e.name===appState.selectedTeacher.name))||appState.teachers[0];e&&M(e)}c.classList.add('hidden'),showToast('Modifiche ai dati applicate con successo!','success')}catch(e){showToast(`JSON non valido: ${e.message}`,'error')}}))}));})();</script>
+    <script>(function(){if('serviceWorker'in navigator){var e=!1;navigator.serviceWorker.addEventListener('controllerchange',(function(){e||(e=!0,window.location.reload())})),window.addEventListener('load',(function(){navigator.serviceWorker.register('sw.js').then((function(e){e.update(),e.addEventListener('updatefound',(function(){var n=e.installing;n&&n.addEventListener('statechange',(function(){'installed'===n.state&&navigator.serviceWorker.controller&&n.postMessage&&n.postMessage('skipWaiting')}))}))})).catch((function(){}))}))}})();</script>
+</body>
+</html>

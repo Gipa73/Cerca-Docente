@@ -1,0 +1,31 @@
+CERCA DOCENTE - App PWA
+=======================
+
+Questa cartella contiene l'app pronta da pubblicare su un sito web (HTTPS).
+Una volta online, chi la apre in Chrome puo' installarla sul telefono
+("Aggiungi a schermata Home") e usarla a schermo intero, anche offline.
+
+FILE INCLUSI
+- index.html ............. l'app (codice compattato/minificato)
+- manifest.json .......... nome, icona e impostazioni dell'app
+- sw.js .................. service worker (funzionamento offline)
+- tailwind.css ........... la grafica dell'app (salvata in locale: niente servizi esterni)
+- fonts/ ................. il carattere Inter, per avere lo stesso aspetto anche offline
+- lib/ ................... pdf.js 6.5.438, la libreria che legge il PDF (con la sua licenza)
+- icon-192.png / icon-512.png / icon-maskable-512.png / apple-touch-icon.png
+
+COME PUBBLICARLA
+1. Carica TUTTI i file di questa cartella nella stessa posizione del tuo sito,
+   ad esempio:  https://tuosito.it/cercadocente/
+   (index.html, manifest.json, sw.js, tailwind.css, le icone e le cartelle
+   fonts/ e lib/ devono stare insieme.)
+2. Apri l'indirizzo in Chrome sul telefono.
+3. Menu (tre puntini) -> "Aggiungi a schermata Home" / "Installa app".
+
+IMPORTANTE
+- Deve essere servita via HTTPS (sito reale). Il service worker NON funziona
+  aprendo il file direttamente dal telefono (file://).
+- Hosting gratuiti adatti: Netlify Drop, GitHub Pages.
+- Se aggiorni l'app, cambia il numero di versione nella riga
+    const CACHE = 'cerca-docente-v2.6';
+  in sw.js (es. v2.7) cosi' i dispositivi scaricano la nuova versione.
