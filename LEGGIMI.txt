@@ -27,5 +27,5 @@ IMPORTANTE
   aprendo il file direttamente dal telefono (file://).
 - Hosting gratuiti adatti: Netlify Drop, GitHub Pages.
 - Se aggiorni l'app, cambia il numero di versione nella riga
-    const CACHE = 'cerca-docente-v2.6';
-  in sw.js (es. v2.7) cosi' i dispositivi scaricano la nuova versione.
+    const CACHE = 'cerca-docente-v2.7';
+  in sw.js (es. v2.8) cosi' i dispositivi scaricano la nuova versione.
