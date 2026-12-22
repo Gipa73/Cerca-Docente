@@ -25,5 +25,5 @@ IMPORTANTE
 - AGGIORNAMENTI: la pagina viene sempre scaricata prima dalla rete, quindi
   le modifiche a index.html arrivano da sole all'apertura dell'app (online).
   Se cambi anche icone o altri file, cambia la riga
-  const CACHE = 'cerca-docente-v2.2';  in sw.js (es. v2.3): l'app installata
+  const CACHE = 'cerca-docente-v2.3';  in sw.js (es. v2.4): l'app installata
   si aggiorna e si ricarica automaticamente.
